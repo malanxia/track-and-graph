@@ -166,17 +166,26 @@ internal fun <T> DrawScope.drawGraphAxes(
             ),
         )
     }
+    val baselineColor = axisTextStyle.color.copy(alpha = axisTextStyle.color.alpha * 0.25f * alpha)
+    val tickColor = axisTextStyle.color.copy(alpha = axisTextStyle.color.alpha * 0.45f * alpha)
     drawLine(
-        revealedGridColor,
+        baselineColor,
         Offset(plot.left, plot.top),
         Offset(plot.left, plot.bottom),
+        graphGridLineThickness.toPx(),
+    )
+    // Clean bottom axis baseline with short X ticks instead of full-height vertical grid lines
+    drawLine(
+        baselineColor,
+        Offset(plot.left, plot.bottom),
+        Offset(plot.right, plot.bottom),
         graphGridLineThickness.toPx(),
     )
     xTicks.forEach { tick ->
         val x = xToPixel(tick.value)
         drawLine(
-            revealedGridColor,
-            Offset(x, plot.top),
+            tickColor,
+            Offset(x, plot.bottom),
             Offset(x, plot.bottom + graphXAxisTickLength.toPx()),
             graphGridLineThickness.toPx(),
         )

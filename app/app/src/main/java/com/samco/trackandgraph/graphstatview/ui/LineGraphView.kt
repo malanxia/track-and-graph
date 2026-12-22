@@ -14,14 +14,20 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,18 +39,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.IntSize
@@ -58,6 +72,9 @@ import com.samco.trackandgraph.graphstatview.factories.viewdto.Line
 import com.samco.trackandgraph.graphstatview.factories.viewdto.LineGraphPoint
 import com.samco.trackandgraph.helpers.formatTimeDuration
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
+import com.samco.trackandgraph.ui.ui.TextChip
+import com.samco.trackandgraph.ui.ui.dialogInputSpacing
+import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import org.threeten.bp.OffsetDateTime
 import org.threeten.bp.ZoneId
 import java.text.DecimalFormat
@@ -74,7 +91,8 @@ private const val PERFORMANCE_LOG_TAG = "LineGraphPerf"
 private const val MINIMUM_X_VIEWPORT_MILLIS = 10_000L
 private const val MINIMUM_NUMERIC_Y_VIEWPORT_SPAN = 0.01
 private const val MINIMUM_DURATION_Y_VIEWPORT_SPAN_SECONDS = 10.0
-private val lineWidth = 2.dp
+private val lineWidth = 2.5.dp
+private const val DAY_MILLIS = 24L * 60L * 60L * 1000L
 private val vertexWidth = 6.dp
 private val pointLabelTextSize = 9.sp
 private val timeMarkerWidth = 3.dp
@@ -163,6 +181,11 @@ private fun LineGraphBodyView(
     val pointTextStyle = axisTextStyle.copy(fontSize = pointLabelTextSize)
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = graphGridLineAlpha)
     val markerColor = MaterialTheme.colorScheme.error
+    val hapticFeedback = LocalHapticFeedback.current
+    val bubbleBackgroundColor = MaterialTheme.colorScheme.inverseSurface
+    val bubbleTextColor = MaterialTheme.colorScheme.inverseOnSurface
+    var inspectionX by remember(viewData) { mutableStateOf<Float?>(null) }
+    var selectedRangePreset by remember(viewData) { mutableIntStateOf(4) }
     val density = LocalDensity.current
     val graphHeight = graphHeightFor(graphViewMode, hasLegend = true)
     val maximumXTickLabelWidth = if (isInteractive) {
@@ -184,6 +207,44 @@ private fun LineGraphBodyView(
     var displayedYViewport by remember(viewData) { mutableStateOf<LineGraphYViewport?>(null) }
     var verticalZoomCenter by remember(viewData) { mutableDoubleStateOf(0.0) }
     var yLayoutRevision by remember(viewData) { mutableIntStateOf(0) }
+    if (isInteractive) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(graphBackgroundColor)
+                .padding(horizontal = dialogInputSpacing, vertical = halfDialogInputSpacing),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            val presets = listOf(
+                stringResource(R.string.chart_range_7d) to 7L,
+                stringResource(R.string.chart_range_1m) to 30L,
+                stringResource(R.string.chart_range_3m) to 90L,
+                stringResource(R.string.chart_range_1y) to 365L,
+                stringResource(R.string.chart_range_all) to 0L,
+            )
+            presets.forEachIndexed { index, (label, days) ->
+                if (index > 0) Spacer(modifier = Modifier.width(dialogInputSpacing))
+                TextChip(
+                    text = label,
+                    isSelected = selectedRangePreset == index,
+                    onClick = {
+                        selectedRangePreset = index
+                        inspectionX = null
+                        if (days == 0L) {
+                            zoom = 1.0
+                            centerFraction = 0.5
+                        } else {
+                            val fullSpanMs = max(1L, fullMaxX - fullMinX)
+                            val newZoom = (fullSpanMs.toDouble() / (days * DAY_MILLIS))
+                                .coerceIn(1.0, maximumZoom)
+                            zoom = newZoom
+                            centerFraction = 1.0 - 0.5 / newZoom
+                        }
+                    },
+                )
+            }
+        }
+    }
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -281,6 +342,7 @@ private fun LineGraphBodyView(
                     if (!isInteractive) return@pointerInput
                     detectLineGraphPinchGestures(
                         onHorizontalTransform = { panX, gestureZoom ->
+                            selectedRangePreset = -1
                             horizontalViewportTransform.value(panX, gestureZoom)
                         },
                         onVerticalStart = { startVerticalZoom.value() },
@@ -290,8 +352,32 @@ private fun LineGraphBodyView(
                 }
                 .pointerInput(isInteractive, constraints, maximumZoom) {
                     if (!isInteractive) return@pointerInput
-                    detectHorizontalDragGestures { _, dragAmount ->
+                    detectHorizontalDragGestures(
+                        onDragStart = { selectedRangePreset = -1 },
+                    ) { _, dragAmount ->
                         horizontalViewportTransform.value(dragAmount, 1f)
+                    }
+                }
+                .pointerInput(isInteractive) {
+                    if (!isInteractive) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val longPress = awaitLongPressOrCancellation(down.id)
+                        if (longPress != null) {
+                            try {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                inspectionX = longPress.position.x
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) break
+                                    inspectionX = change.position.x
+                                    change.consume()
+                                }
+                            } finally {
+                                inspectionX = null
+                            }
+                        }
                     }
                 },
         ) {
@@ -335,13 +421,30 @@ private fun LineGraphBodyView(
                     val color = getColor(line.color).copy(alpha = graphAlpha)
                     if (line.pointStyle != LineGraphPointStyle.CIRCLES_ONLY && visiblePoints.size >= 2) {
                         val path = Path()
+                        val fillPath = Path()
                         visiblePoints.forEachIndexed { index, point ->
                             val pointOffset = currentLayout.toPixel(point)
-                            if (index == 0) path.moveTo(pointOffset.x, pointOffset.y)
-                            else path.lineTo(pointOffset.x, pointOffset.y)
+                            if (index == 0) {
+                                path.moveTo(pointOffset.x, pointOffset.y)
+                                fillPath.moveTo(pointOffset.x, plot.bottom)
+                                fillPath.lineTo(pointOffset.x, pointOffset.y)
+                            } else {
+                                path.lineTo(pointOffset.x, pointOffset.y)
+                                fillPath.lineTo(pointOffset.x, pointOffset.y)
+                            }
                         }
+                        fillPath.lineTo(currentLayout.toPixel(visiblePoints.last()).x, plot.bottom)
+                        fillPath.close()
+                        val fillBrush = Brush.verticalGradient(
+                            0f to color.copy(alpha = 0.22f * graphAlpha),
+                            1f to color.copy(alpha = 0f),
+                            startY = plot.top,
+                            endY = plot.bottom,
+                        )
+                        // Fill first so the line and points draw crisply on top
+                        drawPath(fillPath, brush = fillBrush)
                         drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(
-                            width = lineWidth.toPx(), cap = StrokeCap.Round,
+                            width = lineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round,
                         ))
                     }
                     if (line.pointStyle != LineGraphPointStyle.NONE) {
@@ -367,6 +470,88 @@ private fun LineGraphBodyView(
                             }
                         }
                     }
+                }
+            }
+
+            val activeInspectionX = inspectionX
+            if (isInteractive && activeInspectionX != null && lines.isNotEmpty()) {
+                val crossX = activeInspectionX.coerceIn(plot.left, plot.right)
+                val crossColor = axisTextStyle.color.copy(alpha = 0.55f * graphAlpha)
+                drawLine(
+                    color = crossColor,
+                    start = Offset(crossX, plot.top),
+                    end = Offset(crossX, plot.bottom),
+                    strokeWidth = graphGridLineThickness.toPx() * 2f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f),
+                )
+
+                val plotWidthPx = (plot.right - plot.left).coerceAtLeast(1f)
+                val targetMillis = viewport.minX +
+                    ((crossX - plot.left) / plotWidthPx) * (viewport.maxX - viewport.minX).toDouble()
+                val primaryLine = lines.first()
+                val nearest = primaryLine.points.minByOrNull { point ->
+                    abs(point.timestamp.toInstant().toEpochMilli() - targetMillis.roundToLong())
+                }
+                if (nearest != null) {
+                    val ptOffset = currentLayout.toPixel(nearest)
+                    val seriesColor = getColor(primaryLine.color).copy(alpha = graphAlpha)
+                    drawCircle(
+                        color = graphBackgroundColor.copy(alpha = graphAlpha),
+                        radius = 6.dp.toPx(),
+                        center = ptOffset,
+                    )
+                    drawCircle(color = seriesColor, radius = 4.dp.toPx(), center = ptOffset)
+
+                    val valueStr = if (viewData.durationBasedRange) {
+                        formatTimeDuration(nearest.value.roundToLong())
+                    } else {
+                        formatLineGraphNumber(nearest.value)
+                    }
+                    val timeStr = formatGraphXAxisTimestamp(
+                        epochMillis = nearest.timestamp.toInstant().toEpochMilli(),
+                        format = graphXAxisLabelFormatForDuration(visibleSpan),
+                        zoneId = ZoneId.systemDefault(),
+                        labelText = xLabelText,
+                    )
+                    val valueStyle = axisTextStyle.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = bubbleTextColor.copy(alpha = graphAlpha),
+                    )
+                    val timeStyle = axisTextStyle.copy(
+                        fontSize = 10.sp,
+                        color = bubbleTextColor.copy(alpha = 0.8f * graphAlpha),
+                    )
+                    val valueLayout = textMeasurer.measure(valueStr, valueStyle)
+                    val timeLayout = textMeasurer.measure(timeStr, timeStyle)
+                    val hPad = 12.dp.toPx()
+                    val vPad = 5.dp.toPx()
+                    val bubbleWidth = max(valueLayout.size.width, timeLayout.size.width).toFloat() + hPad * 2f
+                    val bubbleHeight = valueLayout.size.height + timeLayout.size.height + vPad * 3f
+                    val bubbleLeft = (ptOffset.x - bubbleWidth / 2f)
+                        .coerceIn(plot.left, (plot.right - bubbleWidth).coerceAtLeast(plot.left))
+                    val rawBubbleTop = ptOffset.y - bubbleHeight - 12.dp.toPx()
+                    val bubbleTop = if (rawBubbleTop >= plot.top) rawBubbleTop else {
+                        min(plot.bottom - bubbleHeight, ptOffset.y + 12.dp.toPx()).coerceAtLeast(plot.top)
+                    }
+                    drawRoundRect(
+                        color = bubbleBackgroundColor.copy(alpha = 0.96f * graphAlpha),
+                        topLeft = Offset(bubbleLeft, bubbleTop),
+                        size = Size(bubbleWidth, bubbleHeight),
+                        cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
+                    )
+                    drawText(
+                        textMeasurer = textMeasurer,
+                        text = valueStr,
+                        style = valueStyle,
+                        topLeft = Offset(bubbleLeft + hPad, bubbleTop + vPad),
+                    )
+                    drawText(
+                        textMeasurer = textMeasurer,
+                        text = timeStr,
+                        style = timeStyle,
+                        topLeft = Offset(bubbleLeft + hPad, bubbleTop + vPad * 2f + valueLayout.size.height),
+                    )
                 }
             }
             performanceLogger.recordFirstDraw(

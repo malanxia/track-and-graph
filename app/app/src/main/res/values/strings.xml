@@ -366,6 +366,11 @@
     <string name="home_card_layout">Home card layout</string>
     <string name="home_layout_single">Single column (compact)</string>
     <string name="home_layout_double">Two columns (classic)</string>
+    <string name="chart_range_7d">7D</string>
+    <string name="chart_range_1m">1M</string>
+    <string name="chart_range_3m">3M</string>
+    <string name="chart_range_1y">1Y</string>
+    <string name="chart_range_all">All</string>
     <string name="date_format_colon">Date format:</string>
     <string name="app_language">App language</string>
     <string name="add_data_point_button_content_description">Add a data point button</string>

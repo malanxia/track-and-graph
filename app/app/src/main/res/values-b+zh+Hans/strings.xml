@@ -307,6 +307,11 @@
     <string name="home_card_layout">首页卡片布局</string>
     <string name="home_layout_single">单列紧凑</string>
     <string name="home_layout_double">双列经典</string>
+    <string name="chart_range_7d">7天</string>
+    <string name="chart_range_1m">1个月</string>
+    <string name="chart_range_3m">3个月</string>
+    <string name="chart_range_1y">1年</string>
+    <string name="chart_range_all">全部</string>
     <string name="date_format_colon">日期格式：</string>
     <string name="add_data_point_button_content_description">添加数据点按钮</string>
     <string name="tracked_data_menu_button_content_description">已记录数据菜单按钮</string>
