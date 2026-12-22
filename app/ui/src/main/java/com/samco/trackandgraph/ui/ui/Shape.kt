@@ -11,16 +11,18 @@ val largeIconSize = 28.dp
 
 val buttonSize = 45.dp
 
-val cardCornerRadius: Dp = 4.dp
+val cardCornerRadius: Dp = 12.dp
 
-val shapeMedium = 8.dp
+val shapeMedium = 20.dp
 
-val shapeLarge = 16.dp
+val shapeLarge = 28.dp
 
 val shapes: Shapes
     @Composable
     get() = Shapes(
+        extraSmall = RoundedCornerShape(8.dp),
         small = RoundedCornerShape(cardCornerRadius),
         medium = RoundedCornerShape(shapeMedium),
-        large = RoundedCornerShape(shapeLarge)
+        large = RoundedCornerShape(shapeLarge),
+        extraLarge = RoundedCornerShape(36.dp),
     )

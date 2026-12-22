@@ -358,6 +358,14 @@
     <string name="show_data_point_notes">Data points</string>
     <string name="delete_reminder_content_description">Delete Reminder</string>
     <string name="theme_colon">Theme:</string>
+    <string name="appearance_and_layout">Appearance &amp; layout</string>
+    <string name="color_palette">Color theme</string>
+    <string name="color_palette_clay">Warm Clay</string>
+    <string name="color_palette_classic">Classic Blue &amp; Orange</string>
+    <string name="color_palette_material_you">Material You (wallpaper)</string>
+    <string name="home_card_layout">Home card layout</string>
+    <string name="home_layout_single">Single column (compact)</string>
+    <string name="home_layout_double">Two columns (classic)</string>
     <string name="date_format_colon">Date format:</string>
     <string name="app_language">App language</string>
     <string name="add_data_point_button_content_description">Add a data point button</string>

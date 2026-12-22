@@ -17,6 +17,7 @@
 
 package com.samco.trackandgraph.group
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.Group
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
+import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.buttonSize
+import com.samco.trackandgraph.ui.ui.cardBorderWidth
 import com.samco.trackandgraph.ui.ui.cardElevation
 import com.samco.trackandgraph.ui.ui.cardMarginSmall
 import com.samco.trackandgraph.ui.ui.cardPadding
@@ -82,6 +85,7 @@ fun Group(
         shadowElevation = if (isElevated) cardElevation * 3 else cardElevation,
         color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
     ) {
         Box(
             modifier = Modifier

@@ -19,6 +19,7 @@ package com.samco.trackandgraph.group
 
 import android.content.Context
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -68,7 +69,9 @@ import com.samco.trackandgraph.data.database.dto.DisplayTracker
 import com.samco.trackandgraph.helpers.formatTimeDuration
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.fadedGreen
+import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.buttonSize
+import com.samco.trackandgraph.ui.ui.cardBorderWidth
 import com.samco.trackandgraph.ui.ui.cardElevation
 import com.samco.trackandgraph.ui.ui.cardMarginSmall
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
@@ -149,6 +152,7 @@ fun Tracker(
         shadowElevation = if (isElevated) cardElevation * 3 else cardElevation,
         color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
     ) {
         BoxWithConstraints(
             modifier = Modifier.let {

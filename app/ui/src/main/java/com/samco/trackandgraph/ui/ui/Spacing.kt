@@ -24,11 +24,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 val cardMarginSmall: Dp = 4.dp
+val cardListSpacing: Dp = 10.dp
+val cardBorderWidth: Dp = 1.dp
 val halfDialogInputSpacing: Dp = 5.dp
-val cardPadding: Dp = 10.dp
+val cardPadding: Dp = 12.dp
 val dialogInputSpacing: Dp = 10.dp
 val inputSpacingLarge: Dp = 20.dp
-val cardElevation = 4.dp
+val cardElevation = 1.dp
 val inputSpacingXLarge = 50.dp
 
 

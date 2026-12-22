@@ -55,6 +55,8 @@ import com.samco.trackandgraph.applock.AppLockSession
 import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.interactor.DataInteractor
 import com.samco.trackandgraph.deeplinkhandler.DeepLinkHandler
+import com.samco.trackandgraph.helpers.AppearancePreferences
+import com.samco.trackandgraph.helpers.LocalSingleColumnLayout
 import com.samco.trackandgraph.helpers.PrefHelper
 import com.samco.trackandgraph.data.lua.LuaEngineSwitch
 import com.samco.trackandgraph.navigation.DeepLink
@@ -66,6 +68,7 @@ import com.samco.trackandgraph.settings.TngSettings
 import com.samco.trackandgraph.timers.TimerServiceInteractor
 import com.samco.trackandgraph.tutorial.TutorialScreen
 import com.samco.trackandgraph.ui.compose.compositionlocals.LocalSettings
+import com.samco.trackandgraph.ui.theming.TngColorPalette
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -131,10 +134,19 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var graphHeightCache: GraphHeightCache
 
+    @Inject
+    lateinit var appearancePreferences: AppearancePreferences
+
     private val viewModel by viewModels<MainActivityViewModel>()
 
     private val currentTheme: MutableState<ThemeSelection> by lazy { mutableStateOf(getThemeValue()) }
     private val currentDateFormat: MutableState<Int> by lazy { mutableIntStateOf(prefHelper.getDateFormatValue()) }
+    private val currentColorPalette: MutableState<TngColorPalette> by lazy {
+        mutableStateOf(appearancePreferences.getColorPalette())
+    }
+    private val currentSingleColumnLayout: MutableState<Boolean> by lazy {
+        mutableStateOf(appearancePreferences.getSingleColumnLayout())
+    }
     private var screenOffReceiverRegistered = false
 
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -162,6 +174,7 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(
                     LocalSettings provides tngSettings,
                     LocalGraphHeightCache provides graphHeightCache,
+                    LocalSingleColumnLayout provides currentSingleColumnLayout.value,
                 ) {
                     AppLockGate {
                         var showTutorial by remember { mutableStateOf(prefHelper.isFirstRun()) }
@@ -182,6 +195,10 @@ class MainActivity : AppCompatActivity() {
                                     onDateFormatSelected = ::onDateFormatSelected,
                                     pendingDeepLink = pendingDeepLink,
                                     onDeepLinkConsumed = viewModel::consumePendingDeepLink,
+                                    currentColorPalette = currentColorPalette.value,
+                                    onColorPaletteSelected = ::onColorPaletteSelected,
+                                    singleColumnLayout = currentSingleColumnLayout.value,
+                                    onSingleColumnLayoutSelected = ::onSingleColumnLayoutSelected,
                                 )
                             }
                         }
@@ -286,6 +303,16 @@ class MainActivity : AppCompatActivity() {
     private fun onDateFormatSelected(dateFormatIndex: Int) {
         currentDateFormat.value = dateFormatIndex
         prefHelper.setDateTimeFormatIndex(dateFormatIndex)
+    }
+
+    private fun onColorPaletteSelected(palette: TngColorPalette) {
+        currentColorPalette.value = palette
+        appearancePreferences.setColorPalette(palette)
+    }
+
+    private fun onSingleColumnLayoutSelected(singleColumn: Boolean) {
+        currentSingleColumnLayout.value = singleColumn
+        appearancePreferences.setSingleColumnLayout(singleColumn)
     }
 
     private fun checkDisableLuaEngine() {

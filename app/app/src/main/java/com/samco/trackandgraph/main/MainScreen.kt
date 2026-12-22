@@ -25,6 +25,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +95,7 @@ import com.samco.trackandgraph.ui.compose.appbar.AppBarConfig
 import com.samco.trackandgraph.ui.compose.appbar.LocalTopBarController
 import com.samco.trackandgraph.ui.compose.appbar.TopBarController
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
+import com.samco.trackandgraph.ui.theming.TngColorPalette
 import com.samco.trackandgraph.ui.ui.AppBarSearchField
 import com.samco.trackandgraph.ui.theming.tngColors
 import kotlinx.coroutines.CoroutineScope
@@ -112,7 +114,11 @@ fun MainScreen(
     onDateFormatSelected: (Int) -> Unit,
     pendingDeepLink: DeepLink? = null,
     onDeepLinkConsumed: (DeepLink) -> Unit = {},
-) = TnGComposeTheme {
+    currentColorPalette: TngColorPalette = TngColorPalette.CLAY,
+    onColorPaletteSelected: (TngColorPalette) -> Unit = {},
+    singleColumnLayout: Boolean = true,
+    onSingleColumnLayoutSelected: (Boolean) -> Unit = {},
+) = TnGComposeTheme(darkTheme = isSystemInDarkTheme(), palette = currentColorPalette) {
 
     val backStack = rememberNavBackStack(GroupNavKey())
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -144,6 +150,10 @@ fun MainScreen(
             onThemeSelected = onThemeSelected,
             currentDateFormat = currentDateFormat,
             onDateFormatSelected = onDateFormatSelected,
+            currentColorPalette = currentColorPalette,
+            onColorPaletteSelected = onColorPaletteSelected,
+            singleColumnLayout = singleColumnLayout,
+            onSingleColumnLayoutSelected = onSingleColumnLayoutSelected,
         ) { contentPadding ->
             NavigationHost(
                 modifier = Modifier
@@ -168,6 +178,10 @@ private fun MainView(
     onThemeSelected: (ThemeSelection) -> Unit,
     currentDateFormat: State<Int>,
     onDateFormatSelected: (Int) -> Unit,
+    currentColorPalette: TngColorPalette = TngColorPalette.CLAY,
+    onColorPaletteSelected: (TngColorPalette) -> Unit = {},
+    singleColumnLayout: Boolean = true,
+    onSingleColumnLayoutSelected: (Boolean) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -232,11 +246,16 @@ private fun MainView(
                     onThemeSelected = onThemeSelected,
                     currentDateFormat = currentDateFormat,
                     onDateFormatSelected = onDateFormatSelected,
+                    currentColorPalette = currentColorPalette,
+                    onColorPaletteSelected = onColorPaletteSelected,
+                    singleColumnLayout = singleColumnLayout,
+                    onSingleColumnLayoutSelected = onSingleColumnLayoutSelected,
                 )
             }
         },
     ) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             modifier = Modifier
                 .let {
                     if (topBarConfig.nestedScrollConnection != null) {

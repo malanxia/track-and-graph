@@ -299,6 +299,14 @@
     <string name="show_data_point_notes">数据点</string>
     <string name="delete_reminder_content_description">删除提醒</string>
     <string name="theme_colon">主题：</string>
+    <string name="appearance_and_layout">外观与布局</string>
+    <string name="color_palette">配色方案</string>
+    <string name="color_palette_clay">暖陶土（推荐）</string>
+    <string name="color_palette_classic">经典蓝橙</string>
+    <string name="color_palette_material_you">跟随壁纸（Material You）</string>
+    <string name="home_card_layout">首页卡片布局</string>
+    <string name="home_layout_single">单列紧凑</string>
+    <string name="home_layout_double">双列经典</string>
     <string name="date_format_colon">日期格式：</string>
     <string name="add_data_point_button_content_description">添加数据点按钮</string>
     <string name="tracked_data_menu_button_content_description">已记录数据菜单按钮</string>

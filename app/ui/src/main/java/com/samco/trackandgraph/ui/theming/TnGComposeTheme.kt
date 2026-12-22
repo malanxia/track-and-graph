@@ -16,17 +16,23 @@
  */
 package com.samco.trackandgraph.ui.theming
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -34,7 +40,13 @@ import androidx.compose.ui.unit.sp
 import com.samco.trackandgraph.ui.R
 import com.samco.trackandgraph.ui.ui.shapes
 
-// Color definitions from colors.xml
+enum class TngColorPalette {
+    CLAY,
+    CLASSIC,
+    MATERIAL_YOU,
+}
+
+// Legacy color tokens retained for existing call sites
 val lightBlue = Color(0xFF74ADD1)
 val darkBlue = Color(0xFF427EA0)
 val orange = Color(0xFFF46D43)
@@ -57,6 +69,31 @@ val midGray = Color(0xFF7C7C7C)
 val darkGray = Color(0xFF4C4C4C)
 val white = Color(0xFFFFFFFF)
 val black = Color(0xFF000000)
+
+// Warm clay palette
+private val clayPrimary = Color(0xFFC2410C)
+private val clayOnPrimary = Color(0xFFFFFFFF)
+private val clayPrimaryContainer = Color(0xFFFFDBCC)
+private val clayOnPrimaryContainer = Color(0xFF341100)
+private val clayBackground = Color(0xFFFAF7F3)
+private val claySurface = Color(0xFFFFFFFF)
+private val clayOnSurface = Color(0xFF231E1A)
+private val claySurfaceVariant = Color(0xFFF2EDE6)
+private val clayOnSurfaceVariant = Color(0xFF4F4740)
+private val clayOutline = Color(0xFFD8D0C6)
+private val clayOutlineVariant = Color(0xFFEAE4DC)
+
+private val clayDarkPrimary = Color(0xFFF08C64)
+private val clayDarkOnPrimary = Color(0xFF451804)
+private val clayDarkPrimaryContainer = Color(0xFF672E17)
+private val clayDarkOnPrimaryContainer = Color(0xFFFFDBCE)
+private val clayDarkBackground = Color(0xFF171412)
+private val clayDarkSurface = Color(0xFF231F1C)
+private val clayDarkOnSurface = Color(0xFFECE5DE)
+private val clayDarkSurfaceVariant = Color(0xFF2F2925)
+private val clayDarkOnSurfaceVariant = Color(0xFFCFC6BC)
+private val clayDarkOutline = Color(0xFF4C443D)
+private val clayDarkOutlineVariant = Color(0xFF3A342E)
 
 data class TngColors(
     val isDark: Boolean,
@@ -116,8 +153,7 @@ data class TngTypography(
     )
 )
 
-// All hard-coded colors here were generated using the Material 3 color tool based on the core theme colours:
-// https://material-foundation.github.io/material-theme-builder/
+// Classic upstream palette (kept verbatim for users switching back)
 val LightColorScheme = lightColorScheme(
     primary = orange,
     onPrimary = blueBlack,
@@ -157,8 +193,6 @@ val LightColorScheme = lightColorScheme(
     surfaceDim = Color(0xffddd9d9),
 )
 
-// All hard-coded colors here were generated using the Material 3 color tool based on the core theme colours:
-// https://material-foundation.github.io/material-theme-builder/
 val DarkColorScheme = darkColorScheme(
     primary = fadedOrange,
     onPrimary = white,
@@ -198,66 +232,165 @@ val DarkColorScheme = darkColorScheme(
     surfaceDim = Color(0xff141313),
 )
 
-private val LightTngColors = TngColors(
-    isDark = false,
-    colorScheme = LightColorScheme,
-    selectorButtonColor = lightGray,
-    textColorSecondary = darkGray,
-    toolbarBackgroundColor = blueWhitePastel,
-    hyperlinkColor = darkBlue, // Using dark_blue from colorSecondaryVariant
-    goodColor = fadedGreen,
+val LightClayColorScheme = lightColorScheme(
+    primary = clayPrimary,
+    onPrimary = clayOnPrimary,
+    primaryContainer = clayPrimaryContainer,
+    onPrimaryContainer = clayOnPrimaryContainer,
+    inversePrimary = Color(0xFFFFB695),
+    secondary = Color(0xFF5B7272),
+    onSecondary = white,
+    secondaryContainer = Color(0xFFDCE8E6),
+    onSecondaryContainer = Color(0xFF182B2B),
+    tertiary = Color(0xFF7C6A4E),
+    onTertiary = white,
+    tertiaryContainer = Color(0xFFF1E4CC),
+    onTertiaryContainer = Color(0xFF251A08),
+    background = clayBackground,
+    onBackground = clayOnSurface,
+    surface = claySurface,
+    onSurface = clayOnSurface,
+    surfaceVariant = claySurfaceVariant,
+    onSurfaceVariant = clayOnSurfaceVariant,
+    surfaceTint = clayPrimary,
+    inverseSurface = Color(0xFF312C28),
+    inverseOnSurface = Color(0xFFF6F1EA),
+    error = Color(0xFFB3261E),
+    onError = white,
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
+    outline = clayOutline,
+    outlineVariant = clayOutlineVariant,
+    scrim = black,
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFF3EFE9),
+    surfaceContainerHigh = Color(0xFFEDE8E1),
+    surfaceContainerHighest = Color(0xFFE7E1D8),
+    surfaceContainerLow = Color(0xFFFAF7F3),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFDED8D0),
 )
 
-private val DarkTngColors = TngColors(
-    isDark = true,
-    colorScheme = DarkColorScheme,
-    selectorButtonColor = darkGray,
-    textColorSecondary = midGray,
-    toolbarBackgroundColor = midCharcoal,
-    hyperlinkColor = fadedDarkBlue, // Using faded_dark_blue from colorSecondaryVariant
-    goodColor = fadedGreen,
+val DarkClayColorScheme = darkColorScheme(
+    primary = clayDarkPrimary,
+    onPrimary = clayDarkOnPrimary,
+    primaryContainer = clayDarkPrimaryContainer,
+    onPrimaryContainer = clayDarkOnPrimaryContainer,
+    inversePrimary = clayPrimary,
+    secondary = Color(0xFF9EC2BF),
+    onSecondary = Color(0xFF1B3331),
+    secondaryContainer = Color(0xFF2B4341),
+    onSecondaryContainer = Color(0xFFB8DCD9),
+    tertiary = Color(0xFFD7C09A),
+    onTertiary = Color(0xFF3B2C14),
+    tertiaryContainer = Color(0xFF564427),
+    onTertiaryContainer = Color(0xFFF4E0BE),
+    background = clayDarkBackground,
+    onBackground = clayDarkOnSurface,
+    surface = clayDarkSurface,
+    onSurface = clayDarkOnSurface,
+    surfaceVariant = clayDarkSurfaceVariant,
+    onSurfaceVariant = clayDarkOnSurfaceVariant,
+    surfaceTint = clayDarkPrimary,
+    inverseSurface = Color(0xFFECE5DE),
+    inverseOnSurface = Color(0xFF2E2824),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = clayDarkOutline,
+    outlineVariant = clayDarkOutlineVariant,
+    scrim = black,
+    surfaceBright = Color(0xFF3A332E),
+    surfaceContainer = Color(0xFF282320),
+    surfaceContainerHigh = Color(0xFF322C28),
+    surfaceContainerHighest = Color(0xFF3D3631),
+    surfaceContainerLow = Color(0xFF1E1A17),
+    surfaceContainerLowest = Color(0xFF13100E),
+    surfaceDim = clayDarkBackground,
 )
+
+private fun buildTngColors(
+    colorScheme: ColorScheme,
+    darkTheme: Boolean,
+    palette: TngColorPalette,
+): TngColors = when (palette) {
+    TngColorPalette.CLASSIC -> TngColors(
+        isDark = darkTheme,
+        colorScheme = colorScheme,
+        selectorButtonColor = if (darkTheme) darkGray else lightGray,
+        textColorSecondary = if (darkTheme) midGray else darkGray,
+        toolbarBackgroundColor = if (darkTheme) midCharcoal else blueWhitePastel,
+        hyperlinkColor = if (darkTheme) fadedDarkBlue else darkBlue,
+        goodColor = fadedGreen,
+    )
+
+    TngColorPalette.CLAY -> TngColors(
+        isDark = darkTheme,
+        colorScheme = colorScheme,
+        selectorButtonColor = if (darkTheme) Color(0xFF3A332D) else Color(0xFFE6DFD5),
+        textColorSecondary = if (darkTheme) Color(0xFFB8AFA4) else Color(0xFF6E655C),
+        toolbarBackgroundColor = colorScheme.background,
+        hyperlinkColor = if (darkTheme) Color(0xFFFFB59A) else Color(0xFFAD3706),
+        goodColor = if (darkTheme) Color(0xFF6BCB82) else Color(0xFF3E8E5A),
+    )
+
+    TngColorPalette.MATERIAL_YOU -> TngColors(
+        isDark = darkTheme,
+        colorScheme = colorScheme,
+        selectorButtonColor = colorScheme.outlineVariant,
+        textColorSecondary = colorScheme.onSurfaceVariant,
+        toolbarBackgroundColor = colorScheme.surface,
+        hyperlinkColor = colorScheme.primary,
+        goodColor = if (darkTheme) Color(0xFF6BCB82) else Color(0xFF3E8E5A),
+    )
+}
 
 @Composable
 fun TnGComposeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    palette: TngColorPalette = LocalColorPalette.current,
     block: @Composable () -> Unit
 ) {
-    val colors = if (darkTheme) DarkTngColors else LightTngColors
-    val typography = TngTypography(CustomTypography)
-
-    CompositionLocalProvider(LocalColors provides colors) {
-        CompositionLocalProvider(LocalTypography provides typography) {
-            MaterialTheme(
-                colorScheme = colors.colorScheme,
-                typography = typography.materialTypography,
-                shapes = shapes,
-                content = block
-            )
+    val context = LocalContext.current
+    val colorScheme = when (palette) {
+        TngColorPalette.CLAY -> if (darkTheme) DarkClayColorScheme else LightClayColorScheme
+        TngColorPalette.CLASSIC -> if (darkTheme) DarkColorScheme else LightColorScheme
+        TngColorPalette.MATERIAL_YOU -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                if (darkTheme) DarkClayColorScheme else LightClayColorScheme
+            }
         }
+    }
+    val colors = remember(colorScheme, darkTheme, palette) {
+        buildTngColors(colorScheme, darkTheme, palette)
+    }
+    val typography = remember { TngTypography(CustomTypography) }
+
+    CompositionLocalProvider(
+        LocalColors provides colors,
+        LocalColorPalette provides palette,
+        LocalTypography provides typography,
+    ) {
+        MaterialTheme(
+            colorScheme = colors.colorScheme,
+            typography = typography.materialTypography,
+            shapes = shapes,
+            content = block
+        )
     }
 }
 
 @Composable
 fun DialogTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    palette: TngColorPalette = LocalColorPalette.current,
     block: @Composable () -> Unit
-) = TnGComposeTheme(darkTheme) {
-    val colors = MaterialTheme.tngColors.let {
-        if (darkTheme) {
-            it.copy(
-                colorScheme = it.colorScheme.copy(
-                    background = midCharcoal,
-                    surface = midCharcoal,
-                )
-            )
-        } else it
-    }
+) = TnGComposeTheme(darkTheme = darkTheme, palette = palette, block = block)
 
-    CompositionLocalProvider(LocalColors provides colors) {
-        block()
-    }
-}
+val LocalColorPalette = compositionLocalOf { TngColorPalette.CLAY }
 
 val LocalColors = staticCompositionLocalOf<TngColors> {
     error("No TngColors provided")

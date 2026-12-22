@@ -232,7 +232,7 @@ M.text_chip = function(params)
 			params,
 			60,
 			nil,
-			ui.border({ width = ui.dp(2), color = border_color, shape = theme.shape.medium })
+			ui.border({ width = ui.dp(1), color = border_color, shape = theme.shape.medium })
 		),
 		color = container_color,
 		content_color = content_color,
@@ -240,7 +240,7 @@ M.text_chip = function(params)
 		child = ui.row({
 			modifier = ui.modifier(
 				ui.min_width(ui.dp(60)),
-				ui.padding({ horizontal = ui.dp(10), vertical = ui.dp(8) })
+				ui.padding({ horizontal = ui.dp(12), vertical = ui.dp(8) })
 			),
 			arrangement = ui.ARRANGEMENT.CENTER,
 			alignment = ui.ALIGNMENT.CENTER,

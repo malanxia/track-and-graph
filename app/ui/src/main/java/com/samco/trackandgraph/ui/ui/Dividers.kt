@@ -38,7 +38,7 @@ fun Divider(
     modifier = modifier
         .fillMaxWidth()
         .height(1.dp)
-        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
+        .background(MaterialTheme.colorScheme.outlineVariant)
 )
 
 @Preview

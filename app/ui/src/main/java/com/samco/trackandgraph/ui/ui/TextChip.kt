@@ -39,7 +39,7 @@ import com.samco.trackandgraph.ui.utils.scaleShape
 
 // Chip constants
 private val chipMinWidth = 60.dp
-private val chipBorderWidth = 2.dp
+private val chipBorderWidth = 1.dp
 
 
 @Composable

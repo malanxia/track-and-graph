@@ -36,8 +36,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,10 +60,10 @@ import com.samco.trackandgraph.group.GroupNavKey
 import com.samco.trackandgraph.notes.NotesNavKey
 import com.samco.trackandgraph.reminders.ui.RemindersNavKey
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
+import com.samco.trackandgraph.ui.theming.TngColorPalette
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.Divider
-import com.samco.trackandgraph.ui.ui.GradientDivider
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import com.samco.trackandgraph.ui.ui.TextMapSpinner
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
@@ -83,7 +85,13 @@ fun MenuDrawerContent(
     onThemeSelected: (ThemeSelection) -> Unit = {},
     currentDateFormat: State<Int>,
     onDateFormatSelected: (Int) -> Unit = {},
+    currentColorPalette: TngColorPalette = TngColorPalette.CLAY,
+    onColorPaletteSelected: (TngColorPalette) -> Unit = {},
+    singleColumnLayout: Boolean = true,
+    onSingleColumnLayoutSelected: (Boolean) -> Unit = {},
 ) {
+    var showAppearanceDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -96,7 +104,7 @@ fun MenuDrawerContent(
             style = MaterialTheme.typography.headlineMedium,
         )
 
-        GradientDivider(
+        Divider(
             modifier = Modifier.padding(vertical = inputSpacingLarge / 2)
         )
 
@@ -159,6 +167,12 @@ fun MenuDrawerContent(
             )
         }
 
+        MenuItem(
+            title = stringResource(R.string.appearance_and_layout),
+            icon = painterResource(R.drawable.appearance_icon),
+            onClick = { showAppearanceDialog = true },
+        )
+
         ThemeMenuSpinner(
             currentTheme = currentTheme,
             onThemeSelected = onThemeSelected
@@ -169,6 +183,15 @@ fun MenuDrawerContent(
             onFormatSelected = onDateFormatSelected
         )
     }
+
+    AppearanceSettingsDialog(
+        visible = showAppearanceDialog,
+        onDismiss = { showAppearanceDialog = false },
+        currentPalette = currentColorPalette,
+        onPaletteSelected = onColorPaletteSelected,
+        singleColumn = singleColumnLayout,
+        onSingleColumnSelected = onSingleColumnLayoutSelected,
+    )
 }
 
 @Composable
