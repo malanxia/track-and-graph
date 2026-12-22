@@ -8,10 +8,10 @@
 
 | 名称 | 用途 |
 |---|---|
-| `main` | 本项目的长期主开发分支（后续推送到你自己的 GitHub） |
+| `main` | 本项目的长期主开发分支（GitHub 默认分支） |
 | `master` | 导入时的上游快照，保持不动，便于对比 |
 | `upstream` | 指向 SamAmco/track-and-graph 的只读远端（推送地址已禁用，防止误推上游） |
-| `origin` | 预留给你的 GitHub 仓库（拿到仓库地址后再添加） |
+| `origin` | `https://github.com/malanxia/track-and-graph.git`（已配置并跟踪） |
 
 当前导入基线：
 
@@ -19,23 +19,12 @@
 - 提交日期：`2026-12-12`
 - 完整历史：2,613 个提交、159 个 tag（已本地完整保存）
 
-## 2. 将来上传到 GitHub 的步骤
+## 2. GitHub 远端状态（已完成）
 
-推荐方式：先在 GitHub 网页点原仓库右上角的 **Fork**，这样仓库页会保留“forked from SamAmco/track-and-graph”的关系，方便日后同步上游或向原作者提 PR。
+已 Fork 至：`https://github.com/malanxia/track-and-graph`
+已推送本地 `main` 分支，并将远端默认分支设为 `main`（原版 `master` 分支保留不动）。
 
-假设你 Fork 后的仓库地址是 `https://github.com/<你的GitHub用户名>/track-and-graph.git`，在本目录执行：
-
-```bash
-cd /Users/malanxia/project/track-and-graph
-git remote add origin https://github.com/<你的GitHub用户名>/track-and-graph.git
-git push -u origin main
-```
-
-然后在 GitHub 仓库 `Settings → General → Default branch` 把默认分支改为 `main`。
-
-如果你更喜欢在 GitHub 新建一个**完全空白**的仓库（不要勾选生成 README / .gitignore / LICENSE），上面的 `git push -u origin main` 同样适用。
-
-> 注意：Mac 本机直连 GitHub 的 git 传输曾出现过连接重置。如果推送失败，先检查代理/VPN 的网络规则，或改在云主机上克隆后再推。
+> 注意：这台 Mac 的终端直连 GitHub 时连接会被重置，而 macOS 系统代理为 `127.0.0.1:6864`。仓库本地已配置 `http.proxy=http://127.0.0.1:6864` 和 `http.version=HTTP/1.1`，因此 `git fetch origin` / `git push` 可正常执行。若更换网络环境导致代理端口变化，需要同步调整本地 `http.proxy`。
 
 ## 3. 日常开发流程
 
