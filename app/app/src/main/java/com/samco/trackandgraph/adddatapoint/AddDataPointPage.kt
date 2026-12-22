@@ -316,18 +316,18 @@ internal fun TrackerPageView(
         }
 
         // Track whether user has explicitly added label/note fields (separate from content)
-        var labelFieldAdded by rememberSaveable { mutableStateOf(state.label.text.isNotEmpty()) }
-        var noteFieldAdded by rememberSaveable { mutableStateOf(state.note.text.isNotEmpty()) }
+        var labelFieldAdded by rememberSaveable { mutableStateOf(state.label.text.isNotEmpty() || state.lockState.labelLocked) }
+        var noteFieldAdded by rememberSaveable { mutableStateOf(state.note.text.isNotEmpty() || state.lockState.noteLocked) }
 
-        // Auto-show fields if they gain content
-        LaunchedEffect(state.label.text.isNotEmpty()) {
-            if (state.label.text.isNotEmpty()) {
+        // Auto-show fields if they gain content or are locked
+        LaunchedEffect(state.label.text.isNotEmpty(), state.lockState.labelLocked) {
+            if (state.label.text.isNotEmpty() || state.lockState.labelLocked) {
                 labelFieldAdded = true
             }
         }
 
-        LaunchedEffect(state.note.text.isNotEmpty()) {
-            if (state.note.text.isNotEmpty()) {
+        LaunchedEffect(state.note.text.isNotEmpty(), state.lockState.noteLocked) {
+            if (state.note.text.isNotEmpty() || state.lockState.noteLocked) {
                 noteFieldAdded = true
             }
         }
@@ -349,6 +349,7 @@ internal fun TrackerPageView(
                         if (labelFieldAdded || noteFieldAdded) focusManager.moveFocus(FocusDirection.Down)
                         else callbacks.onAddDataPoint()
                     },
+                    textStyle = MaterialTheme.typography.headlineLarge,
                     trailingIcon = if (!state.isUpdateMode) {
                         {
                             LockToggleButton(
@@ -561,10 +562,10 @@ private fun LabelAndNoteInputsView(
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = cardPadding),
+            .padding(horizontal = inputSpacingLarge),
         horizontalArrangement = Arrangement.spacedBy(
             space = dialogInputSpacing,
-            alignment = Alignment.CenterHorizontally,
+            alignment = Alignment.Start,
         ),
         verticalArrangement = Arrangement.spacedBy(dialogInputSpacing),
     ) {

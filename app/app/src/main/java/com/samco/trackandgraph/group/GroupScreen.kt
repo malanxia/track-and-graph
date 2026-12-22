@@ -94,6 +94,8 @@ import com.samco.trackandgraph.ui.ui.FeatureInfoDialog
 import com.samco.trackandgraph.ui.ui.FloatingBarButton
 import com.samco.trackandgraph.ui.ui.LoadingOverlay
 import com.samco.trackandgraph.ui.ui.cardMarginSmall
+import com.samco.trackandgraph.ui.ui.dialogInputSpacing
+import com.samco.trackandgraph.helpers.LocalSingleColumnLayout
 import com.samco.trackandgraph.ui.ui.fabEnterTransition
 import com.samco.trackandgraph.ui.ui.fabExitTransition
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
@@ -631,7 +633,7 @@ private fun GroupGrid(
     onDragSwap: (Int, Int) -> Unit,
     onDragEnd: () -> Unit,
 ) = BoxWithConstraints(modifier = modifier) {
-    val columnCount = (maxWidth / minColumnWidth).toInt().coerceAtLeast(2)
+    val columnCount = if (LocalSingleColumnLayout.current) 1 else (maxWidth / minColumnWidth).toInt().coerceAtLeast(2)
     val duplicateNameFormat = stringResource(R.string.duplicate_name_format)
     val functionNames = remember(allChildren) {
         allChildren
@@ -656,7 +658,7 @@ private fun GroupGrid(
         columns = GridCells.Fixed(columnCount),
         contentPadding = WindowInsets.safeDrawing
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-            .asPaddingValues() + PaddingValues(vertical = cardMarginSmall),
+            .asPaddingValues() + PaddingValues(horizontal = dialogInputSpacing, vertical = cardMarginSmall),
     ) {
         items(
             items = allChildren,
@@ -666,10 +668,10 @@ private fun GroupGrid(
                     is GroupChild.ChildTracker -> GridItemSpan(1)
                     is GroupChild.ChildTrackerLoading -> GridItemSpan(1)
                     is GroupChild.ChildFunction -> GridItemSpan(1)
-                    is GroupChild.ChildGroup -> GridItemSpan(2)
+                    is GroupChild.ChildGroup -> GridItemSpan(columnCount)
                     is GroupChild.ChildGraph -> GridItemSpan(columnCount)
-                    is GroupChild.ChildReminder -> GridItemSpan(2)
-                    is GroupChild.ChildReminderLoading -> GridItemSpan(2)
+                    is GroupChild.ChildReminder -> GridItemSpan(columnCount)
+                    is GroupChild.ChildReminderLoading -> GridItemSpan(columnCount)
                 }
             }
         ) { item ->

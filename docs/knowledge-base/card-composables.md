@@ -7,7 +7,7 @@ topics:
   - Null context-menu callbacks → no menu icon renders; null `onClick` → no `clickable` modifier
   - Tracker-specific nullable extras: `onAdd`, `onPlayTimer`, `onStopTimer` — top-level, not in context menu
   - Why search results get null context menus but non-null tracker-action callbacks
-keywords: [Tracker, Group, Function, GraphStatCardView, TrackerContextMenuCallbacks, GroupContextMenuCallbacks, FunctionContextMenuCallbacks, GraphStatContextMenuCallbacks, context-menu, card-onClick, onPlayTimer, onStopTimer, onAdd, SearchScreen, search, GroupScreen, TrackerClickListeners, GraphStatClickListeners, GroupClickListeners, FunctionClickListeners]
+keywords: [Tracker, Group, Function, GraphStatCardView, TrackerContextMenuCallbacks, GroupContextMenuCallbacks, FunctionContextMenuCallbacks, GraphStatContextMenuCallbacks, context-menu, card-onClick, onPlayTimer, onStopTimer, onAdd, SearchScreen, search, GroupScreen, TrackerClickListeners, GraphStatClickListeners, GroupClickListeners, FunctionClickListeners, compactLayout, LocalSingleColumnLayout, compact tracker card, single column layout]
 ---
 
 # Card composables
@@ -63,4 +63,17 @@ Tracker card state in search results is **live** — `GroupSearchViewModelImpl.t
 - **Card looks actionable but does nothing**: a wrapper is passing `contextMenuCallbacks = SomeCallbacks(onEdit = {}, onDelete = {}, ...)` with no-op lambdas instead of `null`. The menu icon renders but every item is a no-op. Pass `null` instead.
 - **Tracker add / timer button does nothing in search**: the three tracker action lambdas are hoisted in the outer `GroupScreen` and passed to `SearchScreen`. If they aren't threaded through `SearchScreenContent` → `SearchResultsGrid` → the `Tracker(...)` call, the buttons still render (non-null) but closure state is wrong. Check the param chain.
 - **Add-data-point dialog disappears when you open/close search**: the dialog must be rendered at the outer `GroupScreen` level, not inside `GroupScreenContent` (otherwise it gets torn down when the if/else swaps branches).
-- **Minimum card height changes** when context menu is hidden: `Tracker` and `Function` reserve a `buttonSize` box when `contextMenuCallbacks == null` so name/date layout doesn't shift. If you remove that spacer, cards in search will jump vertically relative to the grid cards.
+- **Classic-mode card height changes** when context menu is hidden: in the classic (`compactLayout = false`) layout, `Tracker` and `Function` reserve a `buttonSize` space when `contextMenuCallbacks == null` so name/date layout doesn't shift. Compact mode is a horizontal `Row` and intentionally has no placeholder box and no fixed minimum height — null `contextMenuCallbacks` simply leaves more horizontal room for the title/time capsule.
+
+## Compact vs classic `Tracker` layout
+
+`Tracker` and `LoadingTracker` accept an optional `compactLayout: Boolean = LocalSingleColumnLayout.current` parameter (`LocalSingleColumnLayout` is a `compositionLocalOf` defined in `helpers/AppearancePreferences.kt`, provided at the root in `MainActivity` and persisted by `AppearancePreferences`).
+
+- **Grid columns follow the same preference.** Both `GroupGrid` (`GroupScreen.kt`) and `SearchResultsGrid` (`SearchScreen.kt`) use `columnCount = if (LocalSingleColumnLayout.current) 1 else (maxWidth / minColumnWidth).toInt().coerceAtLeast(2)`. Every span that previously used `GridItemSpan(2)` for full-row items (`ChildGroup`, `ChildReminder`, `ChildReminderLoading`) must use `GridItemSpan(columnCount)` so a 1-column grid never receives a 2-column span (which crashes `LazyVerticalGrid`).
+- **Compact card contract (`compactLayout = true`):**
+  - Left: start-aligned title (`titleMedium`, max 2 lines) above a pill/capsule `Surface` showing `timeSinceLastText` (or `timerText` in `errorContainer` colors while a timer runs).
+  - Right action cluster: circular timer button (for DURATION trackers with a non-null play/stop callback), a solid `primary` 48.dp circular `+` button (48.dp, bounded ripple clipped to `CircleShape`), and a smaller 40.dp `onSurfaceVariant` three-dot menu rendered only when `contextMenuCallbacks != null`.
+  - Interaction split is unchanged: card body tap invokes `onClick(tracker)`; tapping `+` calls `onAdd(tracker, tracker.hasDefaultValue)`; long-pressing `+` calls `onAdd(tracker, false)` (always opens the full input dialog).
+  - Height comes naturally from content plus vertical padding (`cardPadding + halfDialogInputSpacing` per side, ~91.dp rendered); do not add a fixed/min card height to compact mode.
+- **Classic card contract (`compactLayout = false`):** the original centered vertical card with `minTrackerCardHeight` (also shared with `Function.kt`), centered name/date and bottom button row. Reachable via the drawer "Appearance & layout" dialog (`AppearanceSettingsDialog`).
+

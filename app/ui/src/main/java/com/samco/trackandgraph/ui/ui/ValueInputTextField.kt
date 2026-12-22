@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,6 +87,7 @@ fun ValueInputTextField(
     label: @Composable (() -> Unit)? = { Text(stringResource(id = R.string.value)) },
     keyboardType: KeyboardType = KeyboardType.Decimal,
     trailingIcon: @Composable (() -> Unit)? = null,
+    textStyle: TextStyle = MaterialTheme.typography.titleSmall,
 ) {
     val focusUpdateScope = rememberCoroutineScope()
 
@@ -100,12 +102,12 @@ fun ValueInputTextField(
                 else focusManager?.moveFocus(FocusDirection.Down)
             }
         ),
-        textStyle = MaterialTheme.typography.titleSmall,
+        textStyle = textStyle,
         placeholder = {
             Text(
                 modifier = Modifier.fillMaxWidth(),
                 text = "1.0",
-                style = MaterialTheme.typography.titleSmall,
+                style = textStyle,
                 color = MaterialTheme.tngColors.onSurface.copy(
                     alpha = MaterialTheme.tngColors.disabledAlpha
                 )

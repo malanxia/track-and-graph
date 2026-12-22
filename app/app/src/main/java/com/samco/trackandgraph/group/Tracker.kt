@@ -21,29 +21,29 @@ import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,8 +52,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -66,22 +67,32 @@ import androidx.compose.ui.unit.dp
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.DataType
 import com.samco.trackandgraph.data.database.dto.DisplayTracker
+import com.samco.trackandgraph.helpers.LocalSingleColumnLayout
 import com.samco.trackandgraph.helpers.formatTimeDuration
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
-import com.samco.trackandgraph.ui.theming.fadedGreen
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.buttonSize
 import com.samco.trackandgraph.ui.ui.cardBorderWidth
 import com.samco.trackandgraph.ui.ui.cardElevation
 import com.samco.trackandgraph.ui.ui.cardMarginSmall
+import com.samco.trackandgraph.ui.ui.cardPadding
+import com.samco.trackandgraph.ui.ui.dialogInputSpacing
+import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 import kotlinx.coroutines.delay
 import org.threeten.bp.Duration
 import org.threeten.bp.Instant
 import org.threeten.bp.OffsetDateTime
-import kotlin.math.hypot
 
 internal val minTrackerCardHeight = 160.dp
+
+private val compactTimerButtonSize = 42.dp
+private val compactTimerIconSize = 22.dp
+private val compactAddButtonSize = 48.dp
+private val compactAddIconSize = 26.dp
+private val compactMenuButtonSize = 40.dp
+private val compactMenuIconSize = 22.dp
+private val compactSymlinkIconSize = 18.dp
 
 data class TrackerContextMenuCallbacks(
     val onEdit: (DisplayTracker) -> Unit = {},
@@ -101,13 +112,12 @@ fun Tracker(
     onPlayTimer: ((DisplayTracker) -> Unit)? = null,
     onStopTimer: ((DisplayTracker) -> Unit)? = null,
     contextMenuCallbacks: TrackerContextMenuCallbacks? = null,
-) = Box(modifier = modifier.fillMaxWidth()) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
-
+    compactLayout: Boolean = LocalSingleColumnLayout.current,
+) {
     var showContextMenu by remember { mutableStateOf(false) }
     var timerText by remember { mutableStateOf("") }
 
+    val context = LocalContext.current
     val noDataText = stringResource(R.string.no_data)
     var timeSinceLastText by remember(tracker.timestamp) {
         mutableStateOf(
@@ -144,70 +154,248 @@ fun Tracker(
         }
     }
 
-    Surface(
-        modifier = Modifier
-            .testTag("trackerCard")
-            .fillMaxWidth()
-            .padding(cardMarginSmall),
-        shadowElevation = if (isElevated) cardElevation * 3 else cardElevation,
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.let {
-                if (onClick != null) it.clickable { onClick(tracker) } else it
-            }
+    Box(modifier = modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier
+                .testTag("trackerCard")
+                .fillMaxWidth()
+                .padding(cardMarginSmall),
+            shadowElevation = if (isElevated) cardElevation * 3 else cardElevation,
+            color = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
         ) {
-            // Calculate ripple radius to fill entire card
-            val rippleRadius = remember(maxWidth, maxHeight) {
-                with(density) {
-                    hypot(maxWidth.toPx(), maxHeight.toPx()).toDp() / 2
-                }
-            }
-
-            if (!tracker.unique) {
-                SymlinkIcon(modifier = Modifier.align(Alignment.TopStart))
-            }
-
-            Column(
-                modifier = Modifier
-                    .requiredHeightIn(min = minTrackerCardHeight)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (contextMenuCallbacks != null) {
-                        TrackerMenuButton(
-                            modifier = Modifier.align(Alignment.End),
-                            showContextMenu = showContextMenu,
-                            onShowContextMenu = { showContextMenu = it },
-                            tracker = tracker,
-                            callbacks = contextMenuCallbacks,
-                        )
-                    } else {
-                        Box(modifier = Modifier.size(buttonSize))
-                    }
-
-                    TrackerNameText(trackerName = tracker.name)
-
-                    TrackerDateTimeArea(
-                        tracker = tracker,
-                        timerText = timerText,
-                        timeSinceLastText = timeSinceLastText
-                    )
-                }
-
-                TrackerButtonsArea(
+            if (compactLayout) {
+                CompactTrackerContent(
                     tracker = tracker,
-                    rippleRadius = rippleRadius,
+                    timerText = timerText,
+                    timeSinceLastText = timeSinceLastText,
+                    onClick = onClick?.let { click -> { click(tracker) } },
+                    onAdd = onAdd,
                     onPlayTimer = onPlayTimer,
                     onStopTimer = onStopTimer,
-                    onAdd = onAdd
+                    contextMenuCallbacks = contextMenuCallbacks,
+                    showContextMenu = showContextMenu,
+                    onShowContextMenu = { showContextMenu = it },
+                )
+            } else {
+                ClassicTrackerContent(
+                    tracker = tracker,
+                    timerText = timerText,
+                    timeSinceLastText = timeSinceLastText,
+                    onClick = onClick,
+                    onAdd = onAdd,
+                    onPlayTimer = onPlayTimer,
+                    onStopTimer = onStopTimer,
+                    contextMenuCallbacks = contextMenuCallbacks,
+                    showContextMenu = showContextMenu,
+                    onShowContextMenu = { showContextMenu = it },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CompactTrackerContent(
+    tracker: DisplayTracker,
+    timerText: String,
+    timeSinceLastText: String,
+    onClick: (() -> Unit)?,
+    onAdd: ((DisplayTracker, Boolean) -> Unit)?,
+    onPlayTimer: ((DisplayTracker) -> Unit)?,
+    onStopTimer: ((DisplayTracker) -> Unit)?,
+    contextMenuCallbacks: TrackerContextMenuCallbacks?,
+    showContextMenu: Boolean,
+    onShowContextMenu: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+            .padding(
+                start = inputSpacingLarge,
+                end = cardPadding,
+                top = cardPadding + halfDialogInputSpacing,
+                bottom = cardPadding + halfDialogInputSpacing,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(cardPadding),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(halfDialogInputSpacing),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!tracker.unique) {
+                    SymlinkIcon(modifier = Modifier.size(compactSymlinkIconSize))
+                    Spacer(modifier = Modifier.width(halfDialogInputSpacing))
+                }
+                Text(
+                    text = tracker.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+
+            val isTimerRunning = tracker.dataType == DataType.DURATION && tracker.timerStartInstant != null
+            val capsuleColor = if (isTimerRunning) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+            val capsuleTextColor = if (isTimerRunning) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Surface(
+                shape = CircleShape,
+                color = capsuleColor,
+            ) {
+                Text(
+                    text = if (isTimerRunning) timerText else timeSinceLastText,
+                    modifier = Modifier.padding(
+                        horizontal = cardPadding,
+                        vertical = halfDialogInputSpacing,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = capsuleTextColor,
+                    textAlign = TextAlign.Start,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(halfDialogInputSpacing),
+        ) {
+            val isRunning = tracker.timerStartInstant != null
+            val timerClick = if (isRunning) onStopTimer else onPlayTimer
+            if (tracker.dataType == DataType.DURATION && timerClick != null) {
+                Surface(
+                    modifier = Modifier.size(compactTimerButtonSize),
+                    shape = CircleShape,
+                    color = if (isRunning) {
+                        MaterialTheme.colorScheme.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                    onClick = { timerClick(tracker) },
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+                        Icon(
+                            painter = painterResource(
+                                if (isRunning) R.drawable.ic_stop_timer else R.drawable.ic_play_timer
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(compactTimerIconSize),
+                            tint = if (isRunning) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.tngColors.goodColor
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (onAdd != null) {
+                // Bounded ripple inside the solid circular button; card body handles detail navigation
+                Box(
+                    modifier = Modifier
+                        .size(compactAddButtonSize)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .combinedClickable(
+                            onClick = { onAdd(tracker, tracker.hasDefaultValue) },
+                            onLongClick = { onAdd(tracker, false) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add_record),
+                        contentDescription = stringResource(R.string.add_data_point_button_content_description),
+                        modifier = Modifier.size(compactAddIconSize),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+
+            if (contextMenuCallbacks != null) {
+                TrackerMenuButton(
+                    showContextMenu = showContextMenu,
+                    onShowContextMenu = onShowContextMenu,
+                    tracker = tracker,
+                    callbacks = contextMenuCallbacks,
+                    size = compactMenuButtonSize,
+                    iconSize = compactMenuIconSize,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicTrackerContent(
+    tracker: DisplayTracker,
+    timerText: String,
+    timeSinceLastText: String,
+    onClick: ((DisplayTracker) -> Unit)?,
+    onAdd: ((DisplayTracker, Boolean) -> Unit)?,
+    onPlayTimer: ((DisplayTracker) -> Unit)?,
+    onStopTimer: ((DisplayTracker) -> Unit)?,
+    contextMenuCallbacks: TrackerContextMenuCallbacks?,
+    showContextMenu: Boolean,
+    onShowContextMenu: (Boolean) -> Unit,
+) {
+    Box {
+        Column(
+            modifier = Modifier
+                .requiredHeightIn(min = minTrackerCardHeight)
+                .fillMaxWidth()
+                .let { m ->
+                    if (onClick != null) m.clickable { onClick(tracker) } else m
+                },
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (contextMenuCallbacks == null) {
+                    Spacer(modifier = Modifier.height(buttonSize))
+                }
+
+                TrackerNameText(trackerName = tracker.name)
+
+                TrackerDateTimeArea(
+                    tracker = tracker,
+                    timerText = timerText,
+                    timeSinceLastText = timeSinceLastText
+                )
+            }
+
+            TrackerButtonsArea(
+                tracker = tracker,
+                onPlayTimer = onPlayTimer,
+                onStopTimer = onStopTimer,
+                onAdd = onAdd
+            )
+        }
+
+        if (contextMenuCallbacks != null) {
+            TrackerMenuButton(
+                modifier = Modifier.align(Alignment.TopEnd),
+                showContextMenu = showContextMenu,
+                onShowContextMenu = onShowContextMenu,
+                tracker = tracker,
+                callbacks = contextMenuCallbacks,
+            )
         }
     }
 }
@@ -217,34 +405,61 @@ fun LoadingTracker(
     modifier: Modifier = Modifier,
     name: String,
     onClick: (() -> Unit)? = null,
-) = Box(modifier = modifier.fillMaxWidth()) {
+    compactLayout: Boolean = LocalSingleColumnLayout.current,
+) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(cardMarginSmall),
         shadowElevation = cardElevation,
         color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
     ) {
-        Column(
-            modifier = Modifier.let {
-                if (onClick != null) it.clickable { onClick() } else it
-            }
-                .requiredHeightIn(min = minTrackerCardHeight)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Box(modifier = Modifier.size(buttonSize))
-                TrackerNameText(trackerName = name)
-            }
-            Box(
+        if (compactLayout) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(buttonSize),
-                contentAlignment = Alignment.Center,
+                    .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+                    .padding(
+                        horizontal = inputSpacingLarge,
+                        vertical = inputSpacingLarge,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                Text(
+                    text = name,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.width(dialogInputSpacing))
                 CircularProgressIndicator(modifier = Modifier.size(buttonSize / 2))
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+                    .requiredHeightIn(min = minTrackerCardHeight)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.size(buttonSize))
+                    TrackerNameText(trackerName = name)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(buttonSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(buttonSize / 2))
+                }
             }
         }
     }
@@ -257,18 +472,22 @@ private fun TrackerMenuButton(
     onShowContextMenu: (Boolean) -> Unit,
     tracker: DisplayTracker,
     callbacks: TrackerContextMenuCallbacks,
+    size: Dp = buttonSize,
+    iconSize: Dp = 24.dp,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Box(
-        modifier = modifier.size(buttonSize)
+        modifier = modifier.size(size)
     ) {
         IconButton(
-            modifier = Modifier.size(buttonSize),
+            modifier = Modifier.size(size),
             onClick = { onShowContextMenu(true) },
         ) {
             Icon(
                 painterResource(R.drawable.list_menu_icon),
                 contentDescription = stringResource(R.string.tracked_data_menu_button_content_description),
-                tint = MaterialTheme.colorScheme.onSurface
+                modifier = Modifier.size(iconSize),
+                tint = tint,
             )
         }
 
@@ -327,7 +546,7 @@ private fun TrackerNameText(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = inputSpacingLarge),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.titleMedium,
         textAlign = TextAlign.Center,
         maxLines = 10,
         overflow = TextOverflow.Ellipsis
@@ -343,8 +562,7 @@ private fun TrackerDateTimeArea(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(MaterialTheme.typography.headlineSmall.lineHeight.value.dp)
-            .padding(horizontal = inputSpacingLarge),
+            .padding(horizontal = inputSpacingLarge, vertical = halfDialogInputSpacing),
         contentAlignment = Alignment.Center
     ) {
         if (tracker.dataType == DataType.DURATION && tracker.timerStartInstant != null) {
@@ -352,7 +570,7 @@ private fun TrackerDateTimeArea(
                 text = timerText,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 1
             )
@@ -361,7 +579,7 @@ private fun TrackerDateTimeArea(
                 text = timeSinceLastText,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -372,7 +590,6 @@ private fun TrackerDateTimeArea(
 @Composable
 private fun TrackerButtonsArea(
     tracker: DisplayTracker,
-    rippleRadius: Dp,
     onPlayTimer: ((DisplayTracker) -> Unit)?,
     onStopTimer: ((DisplayTracker) -> Unit)?,
     onAdd: ((DisplayTracker, Boolean) -> Unit)?,
@@ -397,20 +614,12 @@ private fun TrackerButtonsArea(
                         if (isRunning) painterResource(R.drawable.ic_stop_timer)
                         else painterResource(R.drawable.ic_play_timer),
                     contentDescription = null,
-                    tint = if (isRunning) MaterialTheme.colorScheme.error else fadedGreen
+                    tint = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.tngColors.goodColor
                 )
             }
         }
 
         if (onAdd != null) {
-            // Add button with unbounded ripple that fills the card
-            val rippleIndication = remember(rippleRadius) {
-                ripple(
-                    bounded = false,
-                    radius = rippleRadius
-                )
-            }
-
             Icon(
                 painterResource(R.drawable.ic_add_record),
                 contentDescription = stringResource(R.string.add_data_point_button_content_description),
@@ -418,12 +627,10 @@ private fun TrackerButtonsArea(
                     .size(buttonSize)
                     .align(Alignment.BottomEnd)
                     .combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = rippleIndication,
                         onClick = { onAdd(tracker, tracker.hasDefaultValue) },
                         onLongClick = { onAdd(tracker, false) }
                     ),
-                tint = if (tracker.hasDefaultValue) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
+                tint = if (tracker.hasDefaultValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -446,7 +653,7 @@ private fun formatRelativeTimeSpan(
     } else DateUtils.getRelativeTimeSpanString(dateTime.toInstant().toEpochMilli()).toString()
 }
 
-@Preview(showBackground = true, heightDp = 1000)
+@Preview(showBackground = true, heightDp = 760)
 @Composable
 fun TrackerPreview() {
     TnGComposeTheme {

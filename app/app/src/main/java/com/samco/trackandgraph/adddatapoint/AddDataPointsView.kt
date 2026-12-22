@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -46,6 +48,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +79,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -100,6 +104,8 @@ import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.dialogWidth
 import com.samco.trackandgraph.ui.ui.FadingScrollColumn
 import com.samco.trackandgraph.ui.ui.SmallTextButton
+import com.samco.trackandgraph.ui.ui.cardPadding
+import com.samco.trackandgraph.ui.ui.dialogInputSpacing
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 import com.samco.trackandgraph.ui.ui.smallIconSize
@@ -327,35 +333,60 @@ private fun BottomButtons(
     onSkipClicked: () -> Unit,
     onAddClicked: () -> Unit
 ) {
-    val compactButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+    val compactButtonPadding = PaddingValues(
+        horizontal = cardPadding,
+        vertical = halfDialogInputSpacing
+    )
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = dialogInputSpacing, bottom = halfDialogInputSpacing),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallTextButton(
             stringRes = R.string.cancel,
             onClick = onCancelClicked,
             contentPadding = compactButtonPadding,
             colors = ButtonDefaults.textButtonColors(
-                contentColor = MaterialTheme.tngColors.onSurface
+                contentColor = MaterialTheme.tngColors.onSurfaceVariant
             )
         )
-        if (skipButtonVisible) {
-            SmallTextButton(
-                stringRes = R.string.skip,
-                onClick = onSkipClicked,
-                contentPadding = compactButtonPadding,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.tngColors.onSurface
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
+            if (skipButtonVisible) {
+                SmallTextButton(
+                    stringRes = R.string.skip,
+                    onClick = onSkipClicked,
+                    contentPadding = compactButtonPadding,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.tngColors.onSurface
+                    )
                 )
-            )
+                Spacer(modifier = Modifier.width(halfDialogInputSpacing))
+            }
+            val addButtonRes = if (updateMode) R.string.update else R.string.add
+            Button(
+                onClick = onAddClicked,
+                modifier = Modifier.testTag("addDataPointButton"),
+                shape = MaterialTheme.shapes.small,
+                contentPadding = PaddingValues(
+                    horizontal = inputSpacingLarge,
+                    vertical = dialogInputSpacing
+                ),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = stringResource(addButtonRes),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
-        val addButtonRes = if (updateMode) R.string.update else R.string.add
-        SmallTextButton(
-            stringRes = addButtonRes,
-            onClick = onAddClicked,
-            contentPadding = compactButtonPadding
-        )
     }
 }
 
