@@ -69,6 +69,7 @@ import com.samco.trackandgraph.data.database.dto.DataType
 import com.samco.trackandgraph.data.database.dto.DisplayTracker
 import com.samco.trackandgraph.helpers.LocalSingleColumnLayout
 import com.samco.trackandgraph.helpers.formatTimeDuration
+import com.samco.trackandgraph.helpers.readableColorOn
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.buttonSize
@@ -115,7 +116,13 @@ fun Tracker(
     compactLayout: Boolean = LocalSingleColumnLayout.current,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
-    var timerText by remember { mutableStateOf("") }
+    var timerText by remember(tracker.timerStartInstant) {
+        mutableStateOf(
+            tracker.timerStartInstant?.let {
+                formatTimeDuration(Duration.between(it, Instant.now()).seconds)
+            } ?: ""
+        )
+    }
 
     val context = LocalContext.current
     val noDataText = stringResource(R.string.no_data)
@@ -249,13 +256,14 @@ private fun CompactTrackerContent(
                 MaterialTheme.colorScheme.surfaceVariant
             }
             val capsuleTextColor = if (isTimerRunning) {
-                MaterialTheme.colorScheme.onErrorContainer
+                readableColorOn(capsuleColor, MaterialTheme.colorScheme.onErrorContainer)
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
             Surface(
                 shape = CircleShape,
                 color = capsuleColor,
+                border = BorderStroke(cardBorderWidth, MaterialTheme.tngColors.outlineVariant),
             ) {
                 Text(
                     text = if (isTimerRunning) timerText else timeSinceLastText,
@@ -279,14 +287,20 @@ private fun CompactTrackerContent(
             val isRunning = tracker.timerStartInstant != null
             val timerClick = if (isRunning) onStopTimer else onPlayTimer
             if (tracker.dataType == DataType.DURATION && timerClick != null) {
+                val timerButtonBg = if (isRunning) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                }
+                val timerIconTint = if (isRunning) {
+                    readableColorOn(timerButtonBg, MaterialTheme.colorScheme.onError)
+                } else {
+                    MaterialTheme.tngColors.goodColor
+                }
                 Surface(
                     modifier = Modifier.size(compactTimerButtonSize),
                     shape = CircleShape,
-                    color = if (isRunning) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
+                    color = timerButtonBg,
                     onClick = { timerClick(tracker) },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
@@ -296,11 +310,7 @@ private fun CompactTrackerContent(
                             ),
                             contentDescription = null,
                             modifier = Modifier.size(compactTimerIconSize),
-                            tint = if (isRunning) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.tngColors.goodColor
-                            },
+                            tint = timerIconTint,
                         )
                     }
                 }
@@ -319,11 +329,12 @@ private fun CompactTrackerContent(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
+                    val addButtonBg = MaterialTheme.colorScheme.primary
                     Icon(
                         painter = painterResource(R.drawable.ic_add_record),
                         contentDescription = stringResource(R.string.add_data_point_button_content_description),
                         modifier = Modifier.size(compactAddIconSize),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = readableColorOn(addButtonBg, MaterialTheme.colorScheme.onPrimary, minContrast = 3.5f),
                     )
                 }
             }
@@ -357,6 +368,10 @@ private fun ClassicTrackerContent(
     onShowContextMenu: (Boolean) -> Unit,
 ) {
     Box {
+        if (!tracker.unique) {
+            SymlinkIcon(modifier = Modifier.align(Alignment.TopStart))
+        }
+
         Column(
             modifier = Modifier
                 .requiredHeightIn(min = minTrackerCardHeight)
@@ -367,7 +382,16 @@ private fun ClassicTrackerContent(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                if (contextMenuCallbacks == null) {
+                if (contextMenuCallbacks != null) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        TrackerMenuButton(
+                            showContextMenu = showContextMenu,
+                            onShowContextMenu = onShowContextMenu,
+                            tracker = tracker,
+                            callbacks = contextMenuCallbacks,
+                        )
+                    }
+                } else {
                     Spacer(modifier = Modifier.height(buttonSize))
                 }
 
@@ -385,16 +409,6 @@ private fun ClassicTrackerContent(
                 onPlayTimer = onPlayTimer,
                 onStopTimer = onStopTimer,
                 onAdd = onAdd
-            )
-        }
-
-        if (contextMenuCallbacks != null) {
-            TrackerMenuButton(
-                modifier = Modifier.align(Alignment.TopEnd),
-                showContextMenu = showContextMenu,
-                onShowContextMenu = onShowContextMenu,
-                tracker = tracker,
-                callbacks = contextMenuCallbacks,
             )
         }
     }
@@ -546,7 +560,7 @@ private fun TrackerNameText(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = inputSpacingLarge),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.headlineSmall,
         textAlign = TextAlign.Center,
         maxLines = 10,
         overflow = TextOverflow.Ellipsis
@@ -562,7 +576,8 @@ private fun TrackerDateTimeArea(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = inputSpacingLarge, vertical = halfDialogInputSpacing),
+            .height(MaterialTheme.typography.headlineSmall.lineHeight.value.dp)
+            .padding(horizontal = inputSpacingLarge),
         contentAlignment = Alignment.Center
     ) {
         if (tracker.dataType == DataType.DURATION && tracker.timerStartInstant != null) {
@@ -570,7 +585,7 @@ private fun TrackerDateTimeArea(
                 text = timerText,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 1
             )
@@ -579,7 +594,7 @@ private fun TrackerDateTimeArea(
                 text = timeSinceLastText,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -630,7 +645,7 @@ private fun TrackerButtonsArea(
                         onClick = { onAdd(tracker, tracker.hasDefaultValue) },
                         onLongClick = { onAdd(tracker, false) }
                     ),
-                tint = if (tracker.hasDefaultValue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                tint = if (tracker.hasDefaultValue) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
             )
         }
     }
